@@ -1,0 +1,10 @@
+.dart_tool/
+.packages
+.pub-cache/
+build/
+*.log
+android/.gradle/
+android/local.properties
+android/gradle.properties
+android/app/build/
+android/gradle/wrapper/gradle-wrapper.jar

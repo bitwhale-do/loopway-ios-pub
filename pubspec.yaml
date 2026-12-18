@@ -1,0 +1,46 @@
+name: loopway_app
+description: "圈途 LOOPWAY · Android MVP 客户端骨架（前台定位轨迹 + 圈地结算 mock）"
+publish_to: "none"
+version: 0.1.39+10039
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # 前台定位（MVP 仅 Android 前台；V1 再接 Health Connect / HealthKit 后台轨迹）
+  geolocator: ^14.1.2
+  # 本地轨迹缓冲，断网可续传
+  sqflite: ^2.4.6
+  path: ^1.9.1
+  # P0 接口 /api/tracks、/api/runs/finish
+  http: ^1.6.0
+  # 百度地图 SDK（国内合规底图）；AK 未配置时自动回退占位地图层
+  flutter_baidu_mapapi_base: ^4.0.2+1
+  flutter_baidu_mapapi_map: ^4.0.2+1
+  # V2：用户上传形象（仅本地选图，服务端审核通过后启用）
+  image_picker: ^1.1.2
+  # 持久化 UI 状态（如底部页签），相册等外部 Activity 重建后恢复
+  shared_preferences: ^2.3.3
+  # P26：个推离线推送；凭据由 gradle.properties / --dart-define 注入
+  getuiflut: ^0.2.41
+  share_plus: ^13.3.1
+  app_links: ^7.2.2
+  path_provider: ^2.1.6
+
+# flutter_baidu_mapapi_map 4.0.3 自身按 compileSdk 35 构建；
+# 新版 lifecycle 2.0.35 要求依赖方 compileSdk >= 36，故固定到兼容版本。
+dependency_overrides:
+  flutter_plugin_android_lifecycle: 2.0.21
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/territory_runner.png
+    - assets/images/runner_marker.png

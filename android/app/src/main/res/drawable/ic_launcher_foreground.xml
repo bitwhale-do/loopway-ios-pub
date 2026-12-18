@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 圈途母题：环 + 轨迹笔画。外圈是未闭合的奔跑轨迹，内圈是领地环。 -->
+    <path
+        android:pathData="M 78,37 A 32,32 0 1 0 82,68"
+        android:fillColor="#00000000"
+        android:strokeColor="#B8FF5C"
+        android:strokeWidth="7"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M 69,54 C 61,45 48,46 42,55 C 36,64 42,75 53,76 C 62,77 69,70 68,62"
+        android:fillColor="#00000000"
+        android:strokeColor="#4DE3D0"
+        android:strokeWidth="5"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M 78,37 A 32,32 0 0 1 82,68"
+        android:fillColor="#00000000"
+        android:strokeColor="#F4F8FF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeAlpha="0.7" />
+    <path
+        android:pathData="M 72,37 A 6,6 0 1,0 84,37 A 6,6 0 1,0 72,37"
+        android:fillColor="#F4F8FF" />
+</vector>

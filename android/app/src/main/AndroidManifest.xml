@@ -1,0 +1,76 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- P0：本地开发接口 http://127.0.0.1:8080 需要明文流量；生产必须改 HTTPS 并移除此属性 -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- MVP：仅前台定位。App 退到后台即停止采样。 -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- Android 14+ 前台定位服务类型；缺失会导致 geolocator 起服务失败、定位无数据。 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <!-- Android 13+ 前台定位通知权限；缺失会阻断定位服务通知。 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- 百度地图 SDK 所需基础权限 -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- 跑步生命周期：运动传感器（步数/步频/心率）读取 -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-permission android:name="android.permission.BODY_SENSORS" />
+
+    <!-- V1 预留（当前不申请、不启用）：
+         ACCESS_BACKGROUND_LOCATION、FOREGROUND_SERVICE_LOCATION、POST_NOTIFICATIONS。
+         接入 Health Connect / 系统运动 API 时再按合规流程申请。 -->
+
+    <!-- 个推 SDK：Android 11+ 需要声明可见性，否则服务绑定受限。 -->
+    <queries>
+        <intent>
+            <action android:name="com.getui.sdk.action" />
+        </intent>
+    </queries>
+
+    <application
+        android:label="@string/app_name"
+        android:name=".LoopwayApplication"
+        android:icon="@mipmap/ic_launcher"
+        android:usesCleartextTraffic="true">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@style/LaunchTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize">
+            <meta-data
+                android:name="io.flutter.embedding.android.NormalTheme"
+                android:resource="@style/NormalTheme" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- P49：邀请海报二维码 deep link，扫码直接打开 App 并带上邀请码。 -->
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="loopway" android:host="invite" />
+            </intent-filter>
+        </activity>
+        <!-- 百度地图 Android AK；值由 gradle.properties 的 loopwayBaiduAk 注入。
+             未配置时保持空串，Flutter 层回退到占位地图层。 -->
+        <meta-data
+            android:name="com.baidu.lbsapi.API_KEY"
+            android:value="${loopwayBaiduAk}" />
+        <!-- 跑步前台服务：GPS 采样保活 + 锁屏可见通知 + 运动传感器 -->
+        <service
+            android:name=".services.RunSensorService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+        <meta-data
+            android:name="flutterEmbedding"
+            android:value="2" />
+    </application>
+</manifest>
