@@ -1,0 +1,13 @@
+name: Diag Mac
+on:
+  workflow_dispatch:
+    inputs:
+      lbl:
+        description: runner label
+        required: true
+        default: macos-latest
+jobs:
+  diag:
+    runs-on: ${{ github.event.inputs.lbl }}
+    steps:
+      - run: echo MACOS_OK
