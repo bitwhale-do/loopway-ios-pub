@@ -12,9 +12,9 @@ workflows:
     environment:
       flutter: 3.50.2
       xcode: latest
-      # IOS_BAIDU_AK 在 Codemagic UI 里以 Secret 添加，会自动覆盖此占位值
-      vars:
-        IOS_BAIDU_AK: placeholder_set_in_ui_secret
+      # 从 Codemagic UI 的 ios group 读取 Secret 变量 IOS_BAIDU_AK
+      groups:
+        - ios
     scripts:
       - name: Flutter version
         script: flutter --version
