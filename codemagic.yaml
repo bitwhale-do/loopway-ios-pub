@@ -1,0 +1,53 @@
+# Codemagic CI config for Loopway iOS (unsigned IPA, full features)
+# 与 Android release / GitHub Actions 同款五条 dart-define：
+#   百度地图 + 降噪样式 + 3D 棱柱 + 生产 API + 非 mock
+# IOS_BAIDU_AK 在 Codemagic UI 的 Environment variables 里添加（Secret），
+#   构建时会自动注入为 $IOS_BAIDU_AK，不写死在源码 / yaml。
+
+workflows:
+  loopway-ios-ipa:
+    name: Loopway iOS IPA (unsigned)
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+    environment:
+      flutter: 3.50.2
+      xcode: latest
+    scripts:
+      - name: Flutter version
+        script: flutter --version
+      - name: Get Flutter dependencies
+        script: flutter pub get
+      - name: Create placeholder gradle.properties
+        script: |
+          mkdir -p android
+          printf 'org.gradle.jvmargs=-Xmx4G\nandroid.useAndroidX=true\n' > android/gradle.properties
+      - name: Install CocoaPods
+        script: |
+          cd ios
+          pod install --repo-update
+      - name: Build unsigned iOS IPA
+        script: |
+          flutter build ios --release --no-codesign \
+            --dart-define=LOOPWAY_BAIDU_MAP=true \
+            --dart-define=LOOPWAY_IOS_BAIDU_AK=$IOS_BAIDU_AK \
+            --dart-define=LOOPWAY_MOCK=false \
+            --dart-define=LOOPWAY_API_BASE=https://loopway.net \
+            --dart-define=LOOPWAY_MAP_STYLE_ID=bf8a8ee8e8c1c697739dbc1ec1fc7374 \
+            --dart-define=LOOPWAY_MAP_3D=true
+      - name: Pack IPA
+        script: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -r -q loopway-ios-release.ipa Payload
+          ls -lh loopway-ios-release.ipa
+          mkdir -p $CM_ARTIFACTS
+          cp loopway-ios-release.ipa $CM_ARTIFACTS/
+    artifacts:
+      - $CM_ARTIFACTS/*.ipa
+    publishing:
+      email:
+        recipients:
+          - pyung@qq.com
+        notify:
+          success: true
+          failure: false
