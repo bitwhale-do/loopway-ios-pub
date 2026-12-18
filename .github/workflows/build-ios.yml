@@ -54,7 +54,7 @@ jobs:
         env:
           IOS_BAIDU_AK: ${{ secrets.IOS_BAIDU_AK }}
         run: |
-          flutter build ios ${{ github.event.inputs.build_mode }} \
+          flutter build ios --${{ github.event.inputs.build_mode }} \
             --no-codesign \
             --dart-define=LOOPWAY_BAIDU_MAP=true \
             --dart-define=LOOPWAY_IOS_BAIDU_AK=$IOS_BAIDU_AK \
