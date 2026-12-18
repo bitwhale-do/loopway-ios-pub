@@ -43,10 +43,8 @@ workflows:
           cp -R build/ios/iphoneos/Runner.app Payload/
           zip -r -q loopway-ios-release.ipa Payload
           ls -lh loopway-ios-release.ipa
-          mkdir -p $CM_ARTIFACTS
-          cp loopway-ios-release.ipa $CM_ARTIFACTS/
     artifacts:
-      - $CM_ARTIFACTS/*.ipa
+      - loopway-ios-release.ipa
     publishing:
       email:
         recipients:
