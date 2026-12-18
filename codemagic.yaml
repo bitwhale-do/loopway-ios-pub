@@ -28,6 +28,12 @@ workflows:
         script: |
           cd ios
           pod install --repo-update
+      - name: Force app display name to 圈途
+        script: |
+          # 强制显示名为「圈途」，避免被 CI/CocoaPods 覆写成仓库名
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 圈途" ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c "Set :CFBundleName 圈途" ios/Runner/Info.plist
+          echo "SOURCE Info.plist -> DisplayName: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' ios/Runner/Info.plist)"
       - name: Build unsigned iOS IPA
         script: |
           flutter build ios --release --no-codesign \
@@ -39,6 +45,9 @@ workflows:
             --dart-define=LOOPWAY_MAP_3D=true
       - name: Pack IPA
         script: |
+          # 打包前再校验一次 Runner.app 内的显示名，确保编译产物正确
+          echo "BUILT app DisplayName: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' build/ios/iphoneos/Runner.app/Info.plist)"
+          echo "BUILT app BundleName:  $(/usr/libexec/PlistBuddy -c 'Print :CFBundleName' build/ios/iphoneos/Runner.app/Info.plist)"
           mkdir -p Payload
           cp -R build/ios/iphoneos/Runner.app Payload/
           zip -r -q loopway-ios-release.ipa Payload
