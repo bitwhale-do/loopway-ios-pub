@@ -19,7 +19,19 @@ workflows:
       - name: Flutter version
         script: flutter --version
       - name: Get Flutter dependencies
-        script: flutter pub get
+        script: |
+          # 删除 Windows 本机生成的配置，强制 Codemagic(Mac) 用本机 Flutter 路径重建，
+          # 否则 pod install 会读到 FLUTTER_ROOT=D:\... 拼出错误 podhelper 路径。
+          rm -f ios/Flutter/Generated.xcconfig ios/Flutter/flutter_export_environment.sh
+          flutter pub get
+          # 兜底：若 pub get 未重建，写入本机 Flutter 真实路径，避免 pod install 失败
+          if [ ! -f ios/Flutter/Generated.xcconfig ]; then
+            FLUTTER_BIN="$(command -v flutter)"
+            FLUTTER_ROOT="$(cd "$(dirname "$FLUTTER_BIN")/.." && pwd)"
+            mkdir -p ios/Flutter
+            printf 'FLUTTER_ROOT=%s\n' "$FLUTTER_ROOT" > ios/Flutter/Generated.xcconfig
+          fi
+          echo "FLUTTER_ROOT -> $(grep FLUTTER_ROOT ios/Flutter/Generated.xcconfig)"
       - name: Create placeholder gradle.properties
         script: |
           mkdir -p android
