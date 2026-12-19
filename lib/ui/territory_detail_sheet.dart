@@ -372,14 +372,16 @@ class _TerritoryDetailSheetState extends State<TerritoryDetailSheet> {
     );
   }
 
-  /// G1：今日产出与维护状态（服务端结算结果，前端不计算数值）。
+  /// G1：今日产出与维护状态。est_today 为服务端按当前时刻的实时预估，
+  /// 结算空档期也能看到随时间增长的数值，不再显示「结算中 / 暂无产出」。
   Widget _yieldRow() {
-    final items = (_yield?['items'] as List<dynamic>?) ?? const <dynamic>[];
-    final first = items.isNotEmpty && items.first is Map<String, dynamic>
-        ? items.first as Map<String, dynamic>
-        : <String, dynamic>{};
-    final pts = first['points'] as int? ?? 0;
-    return _row('今日产出', pts > 0 ? '+$pts 积分' : '结算中 / 暂无产出');
+    final raw = _yield;
+    final pts = raw?['est_today'] as int? ?? 0;
+    final full = raw?['est_full'] as int? ?? 0;
+    final label = pts > 0
+        ? '+$pts 积分 · 预计 $full'
+        : '首次结算中 · 次日 00:10 到账';
+    return _row('今日产出', label);
   }
 
   Widget _yieldStatus() {
@@ -400,7 +402,7 @@ class _TerritoryDetailSheetState extends State<TerritoryDetailSheet> {
       text = '保护期将到 · 产出下降，续期恢复满额';
       color = LoopwayColors.amber;
     } else {
-      text = '保护期内 · 领地正在自动产生积分';
+      text = '保护期内 · 积分实时预估中，次日 00:10 结算到账';
       color = LoopwayColors.cyan;
     }
     return Padding(

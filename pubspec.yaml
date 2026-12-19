@@ -1,7 +1,7 @@
 name: loopway_app
 description: "圈途 LOOPWAY · Android MVP 客户端骨架（前台定位轨迹 + 圈地结算 mock）"
 publish_to: "none"
-version: 0.1.41+10041
+version: 0.1.42+10042
 
 environment:
   sdk: ">=3.4.0 <4.0.0"

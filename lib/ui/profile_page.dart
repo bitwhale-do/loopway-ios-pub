@@ -1211,15 +1211,13 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget _territoryYieldCard() {
     final y = _yield;
     if (y == null || y.isEmpty) return const SizedBox.shrink();
-    final pts = y['points'] as int? ?? 0;
-    final cnt = y['territories'] as int? ?? 0;
-    final items = (y['items'] as List<dynamic>?) ?? const <dynamic>[];
-    var expiring = 0;
-    for (final dynamic m in items) {
-      if (m is! Map<String, dynamic>) continue;
-      final detail = (m['detail'] as String?) ?? '';
-      if (detail.contains('NEAR_EXPIRE') || detail.contains('EXPIRE_SOON')) expiring++;
-    }
+    // est_today = 服务端按当前时刻实时估算的今日产出（每次打开都会重算、随时间增长）。
+    // points = 昨日已实际到账。territory_count = 真实有效领地数。
+    final pts = y['est_today'] as int? ?? y['points'] as int? ?? 0;
+    final estFull = y['est_full'] as int? ?? pts;
+    final settled = y['points'] as int? ?? 0;
+    final cnt = y['territory_count'] as int? ?? y['territories'] as int? ?? 0;
+    final expiring = y['est_expiring'] as int? ?? 0;
     final ratio = cnt > 0 ? (cnt - expiring) / cnt : 0.0;
     return GestureDetector(
       onTap: () => unawaited(Navigator.of(context).push<void>(
@@ -1271,9 +1269,12 @@ class _ProfilePageState extends State<ProfilePage> {
             Text('$cnt 块领地 · 满维护 ${cnt - expiring} 块${expiring > 0 ? ' · $expiring 块临期' : ''}',
                 style: const TextStyle(fontSize: 11, color: LoopwayColors.muted)),
             const SizedBox(height: 8),
-            // 实时产出进度：按今日已过时间线性累积，带呼吸动画，当天可见「增长中」。
+            // 实时产出进度：服务端按当前时刻估算（est_today 随时间增长），
+            // est_full 为全天预计；每次打开都会重算，当天可见「增长中」。
             _YieldLiveProgress(
               estimatedToday: pts,
+              estimatedFull: estFull,
+              settled: settled,
               maintainRatio: ratio.clamp(0.0, 1.0),
               active: cnt > 0,
             ),
@@ -1367,12 +1368,18 @@ class _ProfilePageState extends State<ProfilePage> {
 class _YieldLiveProgress extends StatefulWidget {
   const _YieldLiveProgress({
     required this.estimatedToday,
+    required this.estimatedFull,
+    required this.settled,
     required this.maintainRatio,
     required this.active,
   });
 
-  /// 服务端已结算的今日产出（作为「目前已到账」基数）。
+  /// 服务端按当前时刻估算的今日产出（随时间增长）。
   final int estimatedToday;
+  /// 服务端估算的全天预计产出。
+  final int estimatedFull;
+  /// 昨日已实际到账积分。
+  final int settled;
   /// 满维护领地占比，用于进度条最终落点。
   final double maintainRatio;
   /// 是否有领地在产出。
@@ -1421,9 +1428,6 @@ class _YieldLiveProgressState extends State<_YieldLiveProgress>
       builder: (BuildContext context, Widget? child) {
         final breathe = 0.015 * _ctrl.value;
         final shown = (base + breathe).clamp(0.0, 1.0);
-        // 已到账 + 按时间推算的「本周期预计」增量。
-        final projected = widget.estimatedToday +
-            (widget.estimatedToday > 0 ? (widget.estimatedToday * (1 - _dayRatio) * 0.15).round() : 0);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -1440,10 +1444,11 @@ class _YieldLiveProgressState extends State<_YieldLiveProgress>
                   ),
                 ),
                 const SizedBox(width: 6),
-                Text('产出中 · 已到账 ${widget.estimatedToday} 分',
+                Text('产出中 · 当前累计 ${widget.estimatedToday} 分',
                     style: const TextStyle(fontSize: 10, color: LoopwayColors.lime, fontWeight: FontWeight.w700)),
                 const Spacer(),
-                Text('预计 +$projected', style: const TextStyle(fontSize: 10, color: LoopwayColors.muted)),
+                Text('全天预计 +${widget.estimatedFull}',
+                    style: const TextStyle(fontSize: 10, color: LoopwayColors.muted)),
               ],
             ),
             const SizedBox(height: 7),
@@ -1457,7 +1462,7 @@ class _YieldLiveProgressState extends State<_YieldLiveProgress>
               ),
             ),
             const SizedBox(height: 5),
-            Text('本周期结算进度 ${(shown * 100).round()}% · 00:10 自动到账',
+            Text('昨日已到账 ${widget.settled} 分 · 次日 00:10 自动结算',
                 style: const TextStyle(fontSize: 9, color: LoopwayColors.muted)),
           ],
         );

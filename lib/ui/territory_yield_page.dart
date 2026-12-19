@@ -60,6 +60,8 @@ class _TerritoryYieldPageState extends State<TerritoryYieldPage> {
     final items = (_data['items'] as List<dynamic>?) ?? const <dynamic>[];
     final trend = (_data['trend'] as List<dynamic>?) ?? const <dynamic>[];
     final pts = _data['points'] as int? ?? 0;
+    final estToday = _data['est_today'] as int? ?? 0;
+    final estFull = _data['est_full'] as int? ?? 0;
     final date = (_data['date'] as String?) ?? '';
     return Scaffold(
       backgroundColor: LoopwayColors.page,
@@ -79,6 +81,8 @@ class _TerritoryYieldPageState extends State<TerritoryYieldPage> {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
           children: <Widget>[
             _summary(pts, items.length, date),
+            const SizedBox(height: 10),
+            _todayEstimate(estToday, estFull),
             const SizedBox(height: 18),
             const Text('近 7 日趋势',
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: LoopwayColors.ink)),
@@ -130,6 +134,29 @@ class _TerritoryYieldPageState extends State<TerritoryYieldPage> {
           const SizedBox(height: 6),
           Text('$cnt 块有效领地 · $date · 1 积分 = 0.01 元',
               style: const TextStyle(fontSize: 11, color: LoopwayColors.muted)),
+        ],
+      ),
+    );
+  }
+
+  /// 今日实时预估：服务端按当前时刻重算，每次进入/刷新都会变化。
+  Widget _todayEstimate(int estToday, int estFull) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        color: LoopwayColors.glass2,
+        border: Border.all(color: LoopwayColors.lime.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: <Widget>[
+          const Icon(Icons.auto_graph, size: 16, color: LoopwayColors.lime),
+          const SizedBox(width: 8),
+          const Text('今日实时预估',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: LoopwayColors.ink)),
+          const Spacer(),
+          Text('+$estToday / 全天 $estFull',
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: LoopwayColors.lime)),
         ],
       ),
     );
