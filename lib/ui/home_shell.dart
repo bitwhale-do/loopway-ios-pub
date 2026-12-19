@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../config/app_config.dart';
 import '../models/territory.dart';
 import '../services/api_client.dart';
+import '../services/auth_service.dart';
 import '../utils/location_bbox.dart';
 import '../services/presence_client.dart';
 import '../services/track_pipeline.dart';
@@ -99,6 +100,7 @@ class _HomeShellState extends State<HomeShell> {
     // 首帧后再定位：Activity 已 attach，权限请求不会挂起。
     // 定位完成 / 状态变化会触发 locationRevision，本页监听后刷新顶栏与地图视野。
     widget.config.locationRevision.addListener(_onLocationChanged);
+    widget.config.authRevision.addListener(_onAuthChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(LocationBootstrap.apply(widget.config, api: widget.api));
     });
@@ -117,6 +119,7 @@ class _HomeShellState extends State<HomeShell> {
   @override
   void dispose() {
     widget.config.locationRevision.removeListener(_onLocationChanged);
+    widget.config.authRevision.removeListener(_onAuthChanged);
     _unreadTimer?.cancel();
     if (_ownsPresence) _presence.dispose();
     super.dispose();
@@ -125,6 +128,24 @@ class _HomeShellState extends State<HomeShell> {
   void _onLocationChanged() {
     if (!mounted) return;
     setState(() {});
+  }
+
+  /// 登录态变化（刷新成功/失败、主动退出）后重建外壳。
+  /// token 被清空时 build() 会自动切到 AuthPage，不再卡在错误页。
+  void _onAuthChanged() {
+    if (!mounted) return;
+    setState(() {});
+    if (widget.config.authToken.isNotEmpty) {
+      unawaited(widget.ws.connect());
+      unawaited(_presence.connect());
+      unawaited(_refreshBadges());
+    }
+  }
+
+  Future<void> _logout() async {
+    await AuthService(widget.api).logout();
+    if (!mounted) return;
+    Navigator.of(context).pop();
   }
 
   Future<void> _refreshBadges() async {
@@ -335,6 +356,7 @@ class _HomeShellState extends State<HomeShell> {
               ),
             ),
             _moreTile(Icons.notifications_none, '消息中心', _openMessages),
+            _moreTile(Icons.logout, '退出登录', _logout),
             // v4 设计稿：铭牌墙与等级晋升已提升为「我的」一级模块，
             // 不再在此重复保留二级入口。
           ],
@@ -360,7 +382,7 @@ class _HomeShellState extends State<HomeShell> {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 56,
+          height: 50,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
@@ -382,15 +404,15 @@ class _HomeShellState extends State<HomeShell> {
                         // 去掉外圈：不再用圆形容器 + 光晕裁切，图标按原比例直接显示。
                         Image.asset(
                           'assets/images/territory_runner.png',
-                          width: 30,
-                          height: 30,
+                          width: 26,
+                          height: 26,
                           fit: BoxFit.contain,
                         ),
                         const SizedBox(height: 2),
                         const Text(
                           '圈地',
                           style: TextStyle(
-                            fontSize: 9,
+                            fontSize: 8,
                             fontWeight: FontWeight.w800,
                             color: LoopwayColors.ink,
                           ),
@@ -417,13 +439,13 @@ class _HomeShellState extends State<HomeShell> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Icon(icon, size: 21, color: active ? LoopwayColors.lime : LoopwayColors.muted),
+            Icon(icon, size: 19, color: active ? LoopwayColors.lime : LoopwayColors.muted),
             const SizedBox(height: 3),
             Text(
               label,
               style: TextStyle(
-                fontSize: 9,
-                fontWeight: active ? FontWeight.w800 : FontWeight.w500,
+              fontSize: 8,
+              fontWeight: active ? FontWeight.w800 : FontWeight.w500,
                 color: active ? LoopwayColors.lime : LoopwayColors.muted,
               ),
             ),

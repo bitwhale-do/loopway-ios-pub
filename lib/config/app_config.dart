@@ -42,6 +42,12 @@ class AppConfig {
   /// 个人资料变更通知（昵称/形象）。改昵称后领地铭牌需按新昵称重载。
   final ValueNotifier<int> profileRevision = ValueNotifier<int>(0);
 
+  /// 登录态变更通知（登录/刷新成功/退出/强制失效）。
+  /// HomeShell 监听后重建，确保 token 失效时能立刻回到登录页。
+  final ValueNotifier<int> authRevision = ValueNotifier<int>(0);
+
+  void markAuthChanged() => authRevision.value++;
+
   /// 当前定位坐标（由首个真实定位写入；未定位成功时为 null）。
   double? currentLng;
   double? currentLat;

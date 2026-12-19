@@ -38,7 +38,7 @@ class AppTopBar extends StatelessWidget {
         color: LoopwayColors.page2,
         border: Border(bottom: BorderSide(color: LoopwayColors.line)),
       ),
-      padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
+      padding: const EdgeInsets.fromLTRB(12, 5, 12, 6),
       child: SafeArea(
         bottom: false,
         child: Row(
@@ -46,18 +46,18 @@ class AppTopBar extends StatelessWidget {
             GestureDetector(
               onTap: onBrand,
               child: Container(
-                width: 32,
-                height: 32,
+                width: 28,
+                height: 28,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(9),
                   gradient: const LinearGradient(
                     colors: <Color>[LoopwayColors.lime, LoopwayColors.cyan],
                   ),
                 ),
-                child: const RunLoopGlyph(size: 22, color: LoopwayColors.page),
+                child: const RunLoopGlyph(size: 19, color: LoopwayColors.page),
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -65,15 +65,15 @@ class AppTopBar extends StatelessWidget {
                 children: <Widget>[
                   Row(
                     children: <Widget>[
-                      Icon(icon, size: 14, color: iconColor),
-                      const SizedBox(width: 5),
+                      Icon(icon, size: 13, color: iconColor),
+                      const SizedBox(width: 4),
                       Flexible(
                         child: Text(
                           title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 14,
+                            fontSize: 13,
                             fontWeight: FontWeight.w800,
                             color: LoopwayColors.ink,
                           ),
@@ -86,7 +86,7 @@ class AppTopBar extends StatelessWidget {
                       subtitle!,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 10, color: LoopwayColors.muted),
+                      style: const TextStyle(fontSize: 9, color: LoopwayColors.muted),
                     ),
                 ],
               ),
@@ -101,8 +101,8 @@ class AppTopBar extends StatelessWidget {
               ),
             if (points != null)
               Container(
-                margin: const EdgeInsets.symmetric(horizontal: 6),
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
                 decoration: BoxDecoration(
                   color: LoopwayColors.lime.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(999),
@@ -113,12 +113,12 @@ class AppTopBar extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    const Icon(Icons.bolt, size: 11, color: LoopwayColors.lime),
+                    const Icon(Icons.bolt, size: 10, color: LoopwayColors.lime),
                     const SizedBox(width: 3),
                     Text(
                       _formatPoints(points!),
                       style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: 10,
                         fontWeight: FontWeight.w800,
                         color: LoopwayColors.lime,
                       ),
@@ -139,25 +139,25 @@ class AppTopBar extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: Container(
-          width: 32,
-          height: 32,
+          width: 28,
+          height: 28,
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.04),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(9),
             border: Border.all(color: LoopwayColors.line),
           ),
           child: Stack(
             clipBehavior: Clip.none,
             alignment: Alignment.center,
             children: <Widget>[
-              Icon(icon, size: 17, color: LoopwayColors.muted),
+              Icon(icon, size: 15, color: LoopwayColors.muted),
               if (badge > 0)
                 Positioned(
                   right: -4,
                   top: -4,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
-                    constraints: const BoxConstraints(minWidth: 15),
+                    constraints: const BoxConstraints(minWidth: 13),
                     decoration: const BoxDecoration(
                       color: LoopwayColors.coral,
                       borderRadius: BorderRadius.all(Radius.circular(8)),

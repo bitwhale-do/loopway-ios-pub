@@ -40,13 +40,101 @@ class ApiException implements Exception {
   String get debugLabel => 'ApiException($code, status=$statusCode): $message';
 }
 
+/// 401 自动刷新包装器。
+/// 所有业务请求都经过它；只有带 Authorization 的非认证接口会触发刷新。
+/// 刷新过程单飞（single-flight），避免个人页并发请求同时打多次 /api/auth/refresh。
+class _RefreshingHttpClient extends http.BaseClient {
+  _RefreshingHttpClient(
+    this._inner,
+    this._canRefresh,
+    this._refresh,
+    this._currentToken,
+  );
+
+  final http.Client _inner;
+  final bool Function(http.BaseRequest request) _canRefresh;
+  final Future<bool> Function() _refresh;
+  final String Function() _currentToken;
+
+  Future<bool>? _refreshing;
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final response = await _inner.send(request);
+    if (response.statusCode != 401 || !_canRefresh(request)) return response;
+    final retried = await _retryOnce(request, response);
+    return retried ?? response;
+  }
+
+  Future<http.StreamedResponse?> _retryOnce(
+    http.BaseRequest request,
+    http.StreamedResponse first,
+  ) async {
+    final pending = _refreshing ??= _refresh().whenComplete(() {
+      _refreshing = null;
+    });
+    final ok = await pending;
+    if (!ok || _currentToken().isEmpty) return null;
+    final retry = _cloneWithFreshToken(request);
+    if (retry == null) return null;
+    await first.stream.drain<void>();
+    return _inner.send(retry);
+  }
+
+  http.BaseRequest? _cloneWithFreshToken(http.BaseRequest request) {
+    final headers = Map<String, String>.from(request.headers)
+      ..['Authorization'] = 'Bearer ${_currentToken()}';
+    if (request is http.Request) {
+      return http.Request(request.method, request.url)
+        ..headers.addAll(headers)
+        ..bodyBytes = request.bodyBytes
+        ..followRedirects = request.followRedirects
+        ..maxRedirects = request.maxRedirects
+        ..persistentConnection = request.persistentConnection;
+    }
+    if (request is http.MultipartRequest) {
+      return http.MultipartRequest(request.method, request.url)
+        ..headers.addAll(headers)
+        ..fields.addAll(request.fields)
+        ..files.addAll(request.files)
+        ..followRedirects = request.followRedirects
+        ..maxRedirects = request.maxRedirects
+        ..persistentConnection = request.persistentConnection;
+    }
+    return null;
+  }
+}
+
 /// P0 契约的 HTTP 客户端。mockMode=true 时不发网络请求，便于本地演示。
 class ApiClient {
-  ApiClient(this._config, {http.Client? client})
-      : _client = client ?? http.Client();
+  ApiClient(this._config, {http.Client? client}) : _rawClient = client ?? http.Client() {
+    _client = _RefreshingHttpClient(
+      _rawClient,
+      _canRefreshRequest,
+      _refreshToken,
+      () => _config.authToken,
+    );
+  }
 
   final AppConfig _config;
-  final http.Client _client;
+  final http.Client _rawClient;
+  late final http.Client _client;
+
+  /// 由 AuthService 注入：用 refresh_token 换新 access token。
+  /// 返回 false 表示刷新失败，调用方应清除本地登录态。
+  Future<bool> Function()? tokenRefresher;
+
+  bool _canRefreshRequest(http.BaseRequest request) {
+    final path = request.url.path;
+    if (path.startsWith('/api/auth/')) return false;
+    return request.headers.containsKey('Authorization');
+  }
+
+  Future<bool> _refreshToken() async {
+    final refresher = tokenRefresher;
+    if (refresher == null) return false;
+    return refresher();
+  }
 
   Map<String, String> get _headers => <String, String>{
         'Content-Type': 'application/json; charset=utf-8',
@@ -71,6 +159,23 @@ class ApiClient {
   void applyAuthResult(Map<String, dynamic> result) {
     final token = result['access_token'] as String? ?? '';
     if (token.isNotEmpty) _config.authToken = token;
+  }
+
+  /// 用 refresh_token 换取新的 access/refresh token。
+  /// 这里必须走原始 client，避免再次触发 401 刷新包装造成递归。
+  Future<Map<String, dynamic>> refreshAccessToken(String refreshToken) async {
+    final response = await _rawClient
+        .post(
+          _uri('/api/auth/refresh'),
+          headers: const <String, String>{
+            'Content-Type': 'application/json; charset=utf-8',
+            'Accept': 'application/json',
+          },
+          body: jsonEncode(<String, String>{'refresh_token': refreshToken}),
+        )
+        .timeout(const Duration(seconds: 15));
+    _check(response, fallback: '登录已过期，请重新登录');
+    return jsonDecode(response.body) as Map<String, dynamic>;
   }
 
   Future<Map<String, dynamic>> deviceAuth(String deviceId) =>
