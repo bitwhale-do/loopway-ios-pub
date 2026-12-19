@@ -38,7 +38,7 @@ class AppTopBar extends StatelessWidget {
         color: LoopwayColors.page2,
         border: Border(bottom: BorderSide(color: LoopwayColors.line)),
       ),
-      padding: const EdgeInsets.fromLTRB(12, 5, 12, 6),
+      padding: const EdgeInsets.fromLTRB(12, 3, 12, 4),
       child: SafeArea(
         bottom: false,
         child: Row(
@@ -46,15 +46,15 @@ class AppTopBar extends StatelessWidget {
             GestureDetector(
               onTap: onBrand,
               child: Container(
-                width: 28,
-                height: 28,
+                width: 26,
+                height: 26,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(9),
+                  borderRadius: BorderRadius.circular(8),
                   gradient: const LinearGradient(
                     colors: <Color>[LoopwayColors.lime, LoopwayColors.cyan],
                   ),
                 ),
-                child: const RunLoopGlyph(size: 19, color: LoopwayColors.page),
+                child: const RunLoopGlyph(size: 18, color: LoopwayColors.page),
               ),
             ),
             const SizedBox(width: 8),
@@ -139,11 +139,11 @@ class AppTopBar extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: Container(
-          width: 28,
-          height: 28,
+          width: 26,
+          height: 26,
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.04),
-            borderRadius: BorderRadius.circular(9),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(color: LoopwayColors.line),
           ),
           child: Stack(

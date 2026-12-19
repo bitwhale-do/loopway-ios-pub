@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 // ignore: deprecated_member_use // Flutter 3.50 建议迁往 material_ui，MVP 沿用 SDK 内置 Material
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_baidu_mapapi_base/flutter_baidu_mapapi_base.dart';
 import 'package:flutter_baidu_mapapi_map/flutter_baidu_mapapi_map.dart';
 
@@ -517,10 +517,10 @@ class _LoopwayMapViewState extends State<LoopwayMapView> {
       final polygon = BMFPolygon(
         coordinates: coords,
         strokeColor: color,
-        width: lost ? 7 : selected ? 5 : 3,
+        width: lost ? 4 : selected ? 3 : 2,
         clickable: true,
-        // T1：填充透明度 0.14→0.30，铺满更清晰；选中 0.45 高亮。
-        fillColor: color.withValues(alpha: selected ? 0.45 : 0.30),
+        // 填充更透、边界更清楚：常态 0.18；选中 0.32 高亮。
+        fillColor: color.withValues(alpha: selected ? 0.32 : 0.18),
       );
       await _safe('addPolygon ${territory.id}', () async {
         await controller.addPolygon(polygon);
@@ -591,7 +591,7 @@ class _LoopwayMapViewState extends State<LoopwayMapView> {
         coordinates: lineCoords,
         strokeColor: LoopwayColors.lime.withValues(alpha: 0.0),
         width: 0,
-        fillColor: LoopwayColors.lime.withValues(alpha: 0.22),
+        fillColor: LoopwayColors.lime.withValues(alpha: 0.12),
         clickable: false,
       );
       await _safe('addPolygon claim-fill', () async {
@@ -688,14 +688,14 @@ class _LoopwayMapViewState extends State<LoopwayMapView> {
     // "must at least supply 2 points"（Dart 侧坐标数正确，原生解析丢失），
     // 因此改用已验证可渲染的 BMFPolygon 画等宽细带，视觉上就是连续实线。
     if (lineCoords.length >= 2) {
-      final glowRing = _trackRibbon(lineCoords, 4.5);
+      final glowRing = _trackRibbon(lineCoords, 2.8);
       if (glowRing.length >= 3) {
         final band = BMFPolygon(
           coordinates: glowRing,
           strokeColor: Colors.transparent,
           width: 0,
           fillColor: (closed ? LoopwayColors.lime : LoopwayColors.cyan)
-              .withValues(alpha: 0.22),
+              .withValues(alpha: 0.16),
           clickable: false,
         );
         await _safe('addTrackGlow', () async {
@@ -703,7 +703,7 @@ class _LoopwayMapViewState extends State<LoopwayMapView> {
           _overlayIds.add(band.id);
         });
       }
-      final coreRing = _trackRibbon(lineCoords, 1.6);
+      final coreRing = _trackRibbon(lineCoords, 1.0);
       if (coreRing.length >= 3) {
         final band = BMFPolygon(
           coordinates: coreRing,
@@ -775,41 +775,34 @@ class _LoopwayMapViewState extends State<LoopwayMapView> {
     return bytes!.buffer.asUint8List();
   }
 
-  /// AI 生成的线条跑者图标（透明底），跟随最新真实采样点移动。
-  /// 资源缺失时回退到自绘定位点，保证地图永不空白。
+  /// 跑者图标：用系统 emoji 🏃 绘制到发光底上，跟随最新采样点移动。
+  /// 矢量文字绘制，缩放不糊；不再依赖位图资源。
   Future<Uint8List> _runnerIcon() async {
     final cached = _runnerIconBytes;
     if (cached != null) return cached;
-    try {
-      final data = await rootBundle.load('assets/images/runner_marker.png');
-      final codec = await ui.instantiateImageCodec(
-        data.buffer.asUint8List(),
-        targetWidth: 64,
-        targetHeight: 64,
-      );
-      final frame = await codec.getNextFrame();
-      final bytes = await frame.image.toByteData(format: ui.ImageByteFormat.png);
-      _runnerIconBytes = bytes!.buffer.asUint8List();
-      return _runnerIconBytes!;
-    } catch (_) {
-      return _locationIcon();
-    }
-  }
-
-  /// 当前位置：白心 + 青柠内点 + 半外圈脉冲，地图上醒目可辨。
-  Future<Uint8List> _locationIcon() async {
+    const size = 96.0;
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
+    final c = size / 2;
     canvas.drawCircle(
-      const Offset(24, 24),
-      22,
-      Paint()..color = LoopwayColors.cyan.withValues(alpha: 0.18),
+      Offset(c, c),
+      42,
+      Paint()..color = LoopwayColors.lime.withValues(alpha: 0.18),
     );
-    canvas.drawCircle(const Offset(24, 24), 15, Paint()..color = Colors.white);
-    canvas.drawCircle(const Offset(24, 24), 10, Paint()..color = LoopwayColors.lime);
-    final image = await recorder.endRecording().toImage(48, 48);
+    canvas.drawCircle(
+      Offset(c, c),
+      30,
+      Paint()..color = LoopwayColors.page2.withValues(alpha: 0.92),
+    );
+    final painter = TextPainter(
+      text: const TextSpan(text: '🏃', style: TextStyle(fontSize: 46)),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    painter.paint(canvas, Offset(c - painter.width / 2, c - painter.height / 2));
+    final image = await recorder.endRecording().toImage(size.toInt(), size.toInt());
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    return bytes!.buffer.asUint8List();
+    _runnerIconBytes = bytes!.buffer.asUint8List();
+    return _runnerIconBytes!;
   }
 
   /// 解析服务端下发的阵营色（#RRGGBB）；无效返回 null。

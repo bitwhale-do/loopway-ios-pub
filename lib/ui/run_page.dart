@@ -993,6 +993,7 @@ class _RunPageState extends State<RunPage> with SingleTickerProviderStateMixin {
           width: 76,
           child: _dangerButton(
             label: '放弃',
+            icon: Icons.close,
             onPressed: _confirmAbandon,
           ),
         ),
@@ -1000,6 +1001,7 @@ class _RunPageState extends State<RunPage> with SingleTickerProviderStateMixin {
         Expanded(
           child: _secondaryButton(
             label: s.status == RunStatus.paused ? '继续' : '暂停',
+            icon: s.status == RunStatus.paused ? Icons.play_arrow : Icons.pause,
             onPressed: () {
               setState(() => _actionError = null);
               if (s.status == RunStatus.paused) {
@@ -1014,6 +1016,7 @@ class _RunPageState extends State<RunPage> with SingleTickerProviderStateMixin {
         Expanded(
           child: _primaryButton(
             label: s.isClosed ? '提交占领' : '结束并结算',
+            icon: s.isClosed ? Icons.flag : Icons.check,
             color: s.isClosed ? LoopwayColors.lime : LoopwayColors.cyan,
             onPressed: () => _finish(),
           ),
@@ -1532,13 +1535,27 @@ class _RunPageState extends State<RunPage> with SingleTickerProviderStateMixin {
     );
   }
 
+  /// 图标 + 小字按钮内容：传 icon 时上下排列，不传时退回纯文字。
+  Widget _buttonChild(String label, IconData? icon, TextStyle textStyle) {
+    if (icon == null) return Text(label, style: textStyle);
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: <Widget>[
+        Icon(icon, size: 20),
+        const SizedBox(height: 2),
+        Text(label, style: textStyle.copyWith(fontSize: 11)),
+      ],
+    );
+  }
+
   Widget _primaryButton({
     required String label,
     required Color color,
     required VoidCallback onPressed,
+    IconData? icon,
   }) {
     return SizedBox(
-      height: 44,
+      height: icon == null ? 44 : 56,
       child: FilledButton(
         style: FilledButton.styleFrom(
           backgroundColor: color,
@@ -1546,7 +1563,11 @@ class _RunPageState extends State<RunPage> with SingleTickerProviderStateMixin {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
         ),
         onPressed: onPressed,
-        child: Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+        child: _buttonChild(
+          label,
+          icon,
+          const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+        ),
       ),
     );
   }
@@ -1554,9 +1575,10 @@ class _RunPageState extends State<RunPage> with SingleTickerProviderStateMixin {
   Widget _secondaryButton({
     required String label,
     required VoidCallback onPressed,
+    IconData? icon,
   }) {
     return SizedBox(
-      height: 44,
+      height: icon == null ? 44 : 56,
       child: OutlinedButton(
         style: OutlinedButton.styleFrom(
           foregroundColor: LoopwayColors.ink,
@@ -1564,7 +1586,11 @@ class _RunPageState extends State<RunPage> with SingleTickerProviderStateMixin {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
         ),
         onPressed: onPressed,
-        child: Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+        child: _buttonChild(
+          label,
+          icon,
+          const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+        ),
       ),
     );
   }
@@ -1573,9 +1599,10 @@ class _RunPageState extends State<RunPage> with SingleTickerProviderStateMixin {
   Widget _dangerButton({
     required String label,
     required VoidCallback onPressed,
+    IconData? icon,
   }) {
     return SizedBox(
-      height: 44,
+      height: icon == null ? 44 : 56,
       child: OutlinedButton(
         style: OutlinedButton.styleFrom(
           foregroundColor: LoopwayColors.coral,
@@ -1583,7 +1610,11 @@ class _RunPageState extends State<RunPage> with SingleTickerProviderStateMixin {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
         ),
         onPressed: onPressed,
-        child: Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+        child: _buttonChild(
+          label,
+          icon,
+          const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+        ),
       ),
     );
   }

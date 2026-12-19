@@ -382,7 +382,7 @@ class _HomeShellState extends State<HomeShell> {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 50,
+          height: 44,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
@@ -404,8 +404,8 @@ class _HomeShellState extends State<HomeShell> {
                         // 去掉外圈：不再用圆形容器 + 光晕裁切，图标按原比例直接显示。
                         Image.asset(
                           'assets/images/territory_runner.png',
-                          width: 26,
-                          height: 26,
+                          width: 24,
+                          height: 24,
                           fit: BoxFit.contain,
                         ),
                         const SizedBox(height: 2),
@@ -439,7 +439,7 @@ class _HomeShellState extends State<HomeShell> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            Icon(icon, size: 19, color: active ? LoopwayColors.lime : LoopwayColors.muted),
+            Icon(icon, size: 18, color: active ? LoopwayColors.lime : LoopwayColors.muted),
             const SizedBox(height: 3),
             Text(
               label,

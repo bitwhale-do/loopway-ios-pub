@@ -7,6 +7,7 @@ import '../models/presence.dart';
 import '../models/track_point.dart';
 import '../services/api_client.dart';
 import '../services/ws_client.dart';
+import '../utils/geo.dart';
 
 /// V1 同场 Presence 客户端。
 ///
@@ -60,7 +61,12 @@ class PresenceClient {
 
   String? _runId;
   TrackPoint? _lastPoint;
+  TrackPoint? _lastSentPoint;
   int _lastHeartbeatMs = 0;
+  int _rejectStreak = 0;
+  int _lastRejectNoticeMs = 0;
+  static const _rejectNoticeThreshold = 3;
+  static const _rejectNoticeCooldownMs = 30000;
   WebSocket? _socket;
   StreamSubscription<dynamic>? _messageSub;
   Timer? _retry;
@@ -145,12 +151,14 @@ class PresenceClient {
             .map((m) => RunnerDot.fromJson(m.cast<String, dynamic>()))
             .toList();
         _merge(items);
+        _rejectStreak = 0;
       case 'runner.appear':
       case 'runner.move':
         final data = json['data'];
         if (data is Map) {
           _merge(<RunnerDot>[RunnerDot.fromJson(data.cast<String, dynamic>())]);
         }
+        _rejectStreak = 0;
       case 'runner.disappear':
         final code = json['data']?['dot_code'] as String?;
         if (code != null && code.isNotEmpty) {
@@ -158,7 +166,14 @@ class PresenceClient {
           _emit();
         }
       case 'presence.rejected':
-        _notices.add(json['data']?['message'] as String? ?? '同场位置被拒绝');
+        // 室内/高楼 GPS 漂移偶发一次不必打扰：连续多次且在冷却期外才提示。
+        _rejectStreak++;
+        final now = DateTime.now().millisecondsSinceEpoch;
+        if (_rejectStreak >= _rejectNoticeThreshold &&
+            now - _lastRejectNoticeMs >= _rejectNoticeCooldownMs) {
+          _lastRejectNoticeMs = now;
+          _notices.add('定位信号波动，同场位置暂未同步，不影响轨迹与积分');
+        }
       default:
         break;
     }
@@ -199,6 +214,8 @@ class PresenceClient {
   /// 跑步开始：绑定 run_id 并立即发第一次心跳。
   void setRun(String runId) {
     _runId = runId;
+    _lastSentPoint = null;
+    _rejectStreak = 0;
     _sendHeartbeat(force: true);
   }
 
@@ -214,16 +231,44 @@ class PresenceClient {
     final socket = _socket;
     if (runId == null || point == null || socket == null || _closed) return;
     final now = DateTime.now().millisecondsSinceEpoch;
-    if (!force && now - _lastHeartbeatMs < (heartbeatSeconds * 1000 - 400)) return;
+    final elapsedMs = now - _lastHeartbeatMs;
+    if (!force && elapsedMs < (heartbeatSeconds * 1000 - 400)) return;
     _lastHeartbeatMs = now;
+    // B：上报坐标做限速钳制，避免室内 GPS 漂移被服务端判超速、拒绝广播。
+    // 只影响同场光点上报，不改真实轨迹采样与结算。
+    final sent = _clampHeartbeatPoint(point, elapsedMs);
+    _lastSentPoint = sent;
     socket.add(jsonEncode(<String, dynamic>{
       'type': 'heartbeat',
       'run_id': runId,
-      'lng': point.lng,
-      'lat': point.lat,
-      'accuracy_m': point.accuracyM,
+      'lng': sent.lng,
+      'lat': sent.lat,
+      'accuracy_m': sent.accuracyM,
       'visibility': visibility,
     }));
+  }
+
+  /// 相邻心跳位移超过合理奔跑速度时，按上次上报点做线性回拉。
+  /// 服务端阈值约 30km/h，这里按 25km/h 留余量，从根本上减少漂移误判。
+  TrackPoint _clampHeartbeatPoint(TrackPoint p, int elapsedMs) {
+    final prev = _lastSentPoint;
+    if (prev == null) return p;
+    final dtSec = (elapsedMs / 1000).clamp(1.0, 60.0);
+    final maxM = 25.0 / 3.6 * dtSec;
+    final distM = haversineMeters(prev.lng, prev.lat, p.lng, p.lat);
+    if (distM <= maxM || distM == 0) return p;
+    final ratio = maxM / distM;
+    return TrackPoint(
+      seq: p.seq,
+      lng: prev.lng + (p.lng - prev.lng) * ratio,
+      lat: prev.lat + (p.lat - prev.lat) * ratio,
+      accuracyM: p.accuracyM,
+      recordedAt: p.recordedAt,
+      speedMps: p.speedMps,
+      isMock: p.isMock,
+      provider: p.provider,
+      interpolated: p.interpolated,
+    );
   }
 
   /// 结束跑步：立即上报 stop，服务端清 Redis，不等 TTL。

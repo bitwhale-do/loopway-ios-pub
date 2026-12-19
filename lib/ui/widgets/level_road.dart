@@ -327,6 +327,8 @@ class LevelProgressCard extends StatelessWidget {
     final progress = (nextPoints <= startPoints)
         ? 1.0
         : ((currentPoints - startPoints) / span).clamp(0.0, 1.0);
+    // 还差里程 = 下一级门槛 − 当前累计里程，随跑步实时递减。
+    final remainingM = (nextPoints - currentPoints).clamp(0, 1000000);
     return GlassCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -339,7 +341,7 @@ class LevelProgressCard extends StatelessWidget {
                 style: const TextStyle(fontSize: 11, color: LoopwayColors.ink),
               ),
               Text(
-                '还差 ${(span / 1000).toStringAsFixed(1)} km',
+                '还差 ${(remainingM / 1000).toStringAsFixed(1)} km',
                 style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
