@@ -1086,6 +1086,10 @@ class _RunPageState extends State<RunPage> with SingleTickerProviderStateMixin {
     }
   }
 
+  /// 分享海报仅在非 mock 或已启用百度地图时提供（mock 演示没有服务端出图）。
+  bool get _canSharePoster =>
+      widget.config.baiduMapEnabled || !widget.config.mockMode;
+
   /// 点击地图上"我的领地"标签，弹出占领详情。
   void _showClaimDetail() {
     final claim = _claimedTerritory;
@@ -1136,7 +1140,7 @@ class _RunPageState extends State<RunPage> with SingleTickerProviderStateMixin {
           ],
         ),
         actions: <Widget>[
-          if (widget.config.baiduMapEnabled || !widget.config.mockMode)
+          if (_canSharePoster)
             TextButton.icon(
               onPressed: () {
                 Navigator.of(context).pop();
@@ -1384,7 +1388,26 @@ class _RunPageState extends State<RunPage> with SingleTickerProviderStateMixin {
                     },
                     child: const Text('终止本次圈地'),
                   ),
-                ] else
+                ] else ...<Widget>[
+                  if (_canSharePoster && response.territoryIds.isNotEmpty) ...<Widget>[
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: LoopwayColors.lime,
+                        foregroundColor: LoopwayColors.page,
+                        minimumSize: const Size.fromHeight(48),
+                      ),
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        unawaited(_shareClaimPoster(response));
+                      },
+                      icon: const Icon(Icons.ios_share_rounded, size: 18),
+                      label: const Text(
+                        '分享战绩海报',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton(
@@ -1396,6 +1419,7 @@ class _RunPageState extends State<RunPage> with SingleTickerProviderStateMixin {
                       child: const Text('完成'),
                     ),
                   ),
+                ],
                 TextButton(
                   onPressed: () {
                     unawaited(Clipboard.setData(
