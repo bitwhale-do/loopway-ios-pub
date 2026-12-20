@@ -77,9 +77,11 @@ void main() {
   });
 
   test('等级称号门槛映射', () {
-    expect(RunnerLevel.fromPoints(0).name, '见习跑者');
-    expect(RunnerLevel.fromPoints(15000).name, '城市领主');
-    expect(RunnerLevel.fromPoints(7000).name, '城市领航者');
+    // P58：等级按累计里程（米）判定，门槛 0/3000/10000/25000/60000/150000。
+    expect(RunnerLevel.fromDistance(0).name, '见习跑者');
+    expect(RunnerLevel.fromDistance(10000).name, '城市游侠');
+    expect(RunnerLevel.fromDistance(60000).name, '城市领航者');
+    expect(RunnerLevel.fromDistance(150000).name, '城市领主');
   });
 
   test('mock 阵营目标返回队伍进度与奖励状态', () async {

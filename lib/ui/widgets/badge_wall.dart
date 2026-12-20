@@ -188,7 +188,7 @@ class _BadgeWallState extends State<BadgeWall> with SingleTickerProviderStateMix
       'STREAK_WEEK': '连续守护领地满 7 天。',
       'SEASON_RUNNER': '完成一个赛季的里程目标。',
       'SEASON_KEEPER': '赛季内圈下 3 块新领地。',
-      'CITY_LORD': '累计积分达到 15,000，登顶城市领主。',
+      'CITY_LORD': '累计里程达到 150 公里，登顶城市领主。',
     };
     return hints[b.code] ?? '持续参与跑步、圈地与阵营活动即可解锁。';
   }
