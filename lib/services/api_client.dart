@@ -1463,7 +1463,10 @@ class ApiClient {
       _check(response, fallback: '领地产出明细加载失败');
       return jsonDecode(response.body) as Map<String, dynamic>;
     } catch (_) {
-      return <String, dynamic>{'items': <dynamic>[]};
+      // 降级返回带 load_failed 标记，避免调用方把"加载失败"误判为"预估为0"。
+      return <String, dynamic>{
+        'items': <dynamic>[], 'est_today': 0, 'est_full': 0, 'load_failed': true,
+      };
     }
   }
 

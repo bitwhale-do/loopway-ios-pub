@@ -64,7 +64,9 @@ class _TerritoryDetailSheetState extends State<TerritoryDetailSheet> {
       final results = await Future.wait(<Future<dynamic>>[
         widget.api.getTerritory(widget.territory.id),
         widget.api.getTerritoryYield(widget.territory.id, days: 1).catchError(
-          (Object _) => <String, dynamic>{'items': <dynamic>[]},
+          (Object _) => <String, dynamic>{
+            'items': <dynamic>[], 'est_today': 0, 'est_full': 0, 'load_failed': true,
+          },
         ),
       ]);
       if (!mounted) return;
@@ -376,11 +378,18 @@ class _TerritoryDetailSheetState extends State<TerritoryDetailSheet> {
   /// 结算空档期也能看到随时间增长的数值，不再显示「结算中 / 暂无产出」。
   Widget _yieldRow() {
     final raw = _yield;
+    final failed = raw?['load_failed'] == true;
     final pts = raw?['est_today'] as int? ?? 0;
     final full = raw?['est_full'] as int? ?? 0;
-    final label = pts > 0
-        ? '+$pts 积分 · 预计 $full'
-        : '首次结算中 · 次日 00:10 到账';
+    // 区分三种状态：加载失败 / 真实暂无预估 / 有预估，避免把失败误报成"首次结算中"。
+    final String label;
+    if (failed) {
+      label = '产出数据加载失败 · 请稍后重试';
+    } else if (pts > 0) {
+      label = '+$pts 积分 · 预计 $full';
+    } else {
+      label = '保护期内 · 次日 00:10 结算到账';
+    }
     return _row('今日产出', label);
   }
 

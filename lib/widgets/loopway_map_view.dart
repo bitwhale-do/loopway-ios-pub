@@ -101,6 +101,10 @@ class _LoopwayMapViewState extends State<LoopwayMapView> {
   /// 因为领地页的 _load 只刷新领地数据，不会让本组件的覆盖层条件成立。
   int _locationTick = -1;
 
+  /// 已按定位坐标回中过的位置。用于消除"定位完成"与"地图 controller 就绪"
+  /// 的竞态：任何一端晚到时都会用最新定位坐标补一次回中，且不重复回中。
+  List<double>? _centeredLocation;
+
   /// 覆盖层渲染串行化：定位广播、轨迹采样、tab 重建可能同时触发，
   /// 并发 add/removeOverlay 会互相踩掉，曾导致"标记一直不出现"。
   Future<void> _renderChain = Future<void>.value();
@@ -125,7 +129,7 @@ class _LoopwayMapViewState extends State<LoopwayMapView> {
     // 首帧真实定位 / 手动选城市 / 定位失败都要重新落标记并回中。
     setState(() {});
     unawaited(_renderOverlays());
-    unawaited(_centerOnMe(animate: true));
+    unawaited(_centerOnLocation());
   }
 
   /// 当前位置：运动中取最后一个真实轨迹点；静止/领地页取全局定位坐标。
@@ -329,6 +333,18 @@ class _LoopwayMapViewState extends State<LoopwayMapView> {
     );
   }
 
+  /// 按"定位坐标"（config.currentLng/Lat）回中，而非轨迹点。
+  /// 首屏竞态：定位广播可能早于地图 controller 就绪，也可能晚于。
+  /// 这里配合 _onMapCreated 的兜底，保证两端任一晚到都会补一次回中；
+  /// 且只在目标坐标变化时回中，避免定位心跳频繁重置视野。
+  Future<void> _centerOnLocation({bool force = false}) async {
+    final me = _me();
+    if (me == null) return;
+    if (!force && _sameLocation(_centeredLocation, me)) return;
+    _centeredLocation = <double>[me[0], me[1]];
+    await _centerOnMe(animate: true);
+  }
+
   /// 把视野拉回当前真实位置；无定位时退回城市 bbox 中心。
   Future<void> _centerOnMe({required bool animate}) async {
     final controller = _controller;
@@ -416,13 +432,18 @@ class _LoopwayMapViewState extends State<LoopwayMapView> {
     controller.setMapOnDoubleClickCallback(callback: (_) => unawaited(_detectUserZoom()));
     controller.setMapOnLongClickCallback(callback: (_) => unawaited(_detectUserZoom()));
     unawaited(_renderOverlays());
-    // 原生地图首帧未 ready 时第一批 marker 可能被丢弃，延迟补落一次。
+    // controller 一就绪就按定位坐标回中：若定位广播早于地图创建，这里补上，
+    // 避免视野停在初始 bbox（成都）而顶栏已是真实位置（潮州）。
+    unawaited(_centerOnLocation());
+    // 原生地图首帧未 ready 时第一批 marker / setCenter 可能被丢弃，延迟补落一次。
     // 个性化降噪样式同样需要地图 ready 后再设，失败只告警不影响底图。
     unawaited(Future<void>.delayed(const Duration(milliseconds: 600), () async {
       if (!mounted || _controller != controller) return;
       await _applyMapStyle(controller);
       await _renderOverlays();
-      await _centerOnMe(animate: false);
+      // force：即使此前已按相同坐标回中过，也要在首帧 ready 后强制重设一次，
+      // 覆盖 controller 刚创建时 setCenter 被 SDK 丢弃的情形。
+      await _centerOnLocation(force: true);
     }));
   }
 
