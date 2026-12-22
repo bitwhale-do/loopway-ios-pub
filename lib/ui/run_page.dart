@@ -1304,7 +1304,7 @@ class _RunPageState extends State<RunPage> with SingleTickerProviderStateMixin {
                   '领地',
                   response.territoryIds.isEmpty ? '—' : response.territoryIds.join(', '),
                 ),
-                _detailRow('reason_code', response.reasonCode ?? response.validity.code),
+                _detailRow('判定结果', response.validity.label),
                 if (response.validity != RunValidity.valid) ...<Widget>[
                   const SizedBox(height: 10),
                   Container(

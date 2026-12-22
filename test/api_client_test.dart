@@ -84,6 +84,35 @@ void main() {
     expect(RunnerLevel.fromDistance(150000).name, '城市领主');
   });
 
+  test('积分流水 reason 中文映射', () {
+    PointsLedgerEntry entry(String reason) => PointsLedgerEntry(
+          id: 1, delta: 10, reason: reason, createdAt: '2026-12-22T00:00:00Z');
+    expect(entry('signin').reasonText, '签到奖励');
+    expect(entry('territory_daily').reasonText, '领地产出');
+    expect(entry('claim').reasonText, '圈地奖励');
+    expect(entry('checkin_bonus').reasonText, '签到额外奖励');
+    // 未知枚举原样返回，便于排查新增 reason。
+    expect(entry('brand_new_reason').reasonText, 'brand_new_reason');
+  });
+
+  test('领地产出流水解析产出日期', () {
+    PointsLedgerEntry withRef(String refId) => PointsLedgerEntry(
+          id: 1,
+          delta: 29,
+          reason: 'territory_daily',
+          refId: refId,
+          createdAt: '2026-12-20T11:45:56Z',
+        );
+    expect(withRef('00000000-0000-0000-0000-0000000000ab@2026-12-19').yieldDate,
+        '2026-12-19');
+    // 旧数据（纯 territoryID）无日期，保持兼容。
+    expect(withRef('00000000-0000-0000-0000-0000000000ab').yieldDate, isNull);
+    // 非产出流水即便带 @ 日期也不解析。
+    final signin = PointsLedgerEntry(
+        id: 2, delta: 10, reason: 'signin', refId: 'abc@2026-12-19');
+    expect(signin.yieldDate, isNull);
+  });
+
   test('mock 阵营目标返回队伍进度与奖励状态', () async {
     final api = ApiClient(_mockConfig());
     final goals = await api.getFactionGoals('f1');

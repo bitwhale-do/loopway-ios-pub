@@ -1120,7 +1120,7 @@ class _ZoneCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '${zone.status} · ${_shortTime(zone.windowStart)} — ${_shortTime(zone.windowEnd)}',
+                      '${zone.statusText} · ${_shortTime(zone.windowStart)} — ${_shortTime(zone.windowEnd)}',
                       style: const TextStyle(fontSize: 10, color: LoopwayColors.muted),
                     ),
                   ],

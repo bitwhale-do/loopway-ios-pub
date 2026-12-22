@@ -6,6 +6,21 @@ import 'package:flutter/material.dart';
 import '../services/api_client.dart';
 import '../theme/loopway_theme.dart';
 
+/// 约赛模式/状态的中文展示；未知值原样返回便于排查。
+String _matchModeText(String v) => switch (v) {
+      'DISTANCE' => '距离赛',
+      'AREA' => '面积赛',
+      'RELAY' => '接力赛',
+      _ => v,
+    };
+String _matchStatusText(String v) => switch (v) {
+      'PENDING' => '待开始',
+      'ACTIVE' => '进行中',
+      'SETTLED' => '已结算',
+      'CANCELLED' => '已取消',
+      _ => v,
+    };
+
 /// F4-1 阵营看板：人数/活跃/里程/面积/预计池 + 每人里程榜（周/总切换）。
 class FactionDashboardPage extends StatefulWidget {
   const FactionDashboardPage({super.key, required this.api, required this.factionId, required this.name, this.color = '#b8ff5c'});
@@ -375,7 +390,7 @@ class _FactionMatchesPageState extends State<FactionMatchesPage> {
                         children: <Widget>[
                           Text('${m['faction_a'] ?? ''}  vs  ${m['faction_b'] ?? ''}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: LoopwayColors.ink)),
                           const SizedBox(height: 6),
-                          Text('${m['mode'] ?? ''} · ${m['starts_at'] ?? ''} · ${m['status'] ?? ''}', style: const TextStyle(fontSize: 10, color: LoopwayColors.muted)),
+                          Text('${_matchModeText(m['mode'] ?? '')} · ${m['starts_at'] ?? ''} · ${_matchStatusText(m['status'] ?? '')}', style: const TextStyle(fontSize: 10, color: LoopwayColors.muted)),
                         ],
                       ),
                     )),
@@ -607,7 +622,7 @@ class _FactionReportPageState extends State<FactionReportPage> {
                     decoration: BoxDecoration(color: LoopwayColors.glass, borderRadius: BorderRadius.circular(14), border: Border.all(color: LoopwayColors.line)),
                     child: Row(
                       children: <Widget>[
-                        Expanded(child: Text('${m['week_key'] ?? ''} · ${m['mode'] ?? ''}', style: const TextStyle(fontSize: 12, color: LoopwayColors.ink))),
+                        Expanded(child: Text('${m['week_key'] ?? ''} · ${_matchModeText(m['mode'] ?? '')}', style: const TextStyle(fontSize: 12, color: LoopwayColors.ink))),
                         Text('+${m['points'] ?? 0} 分', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: LoopwayColors.lime)),
                       ],
                     ),

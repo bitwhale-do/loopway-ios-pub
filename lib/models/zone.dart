@@ -70,6 +70,15 @@ class ZoneItem {
       );
 
   bool get isLive => status == 'ACTIVE' || status == 'SCHEDULED';
+
+  /// 面向用户的中文状态；未知枚举原样返回便于排查。
+  String get statusText => switch (status) {
+        'SCHEDULED' => '待开启',
+        'ACTIVE' => '进行中',
+        'ENDED' => '已结束',
+        'SETTLED' => '已结算',
+        _ => status,
+      };
 }
 
 class MyRunItem {

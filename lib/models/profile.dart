@@ -67,6 +67,37 @@ class AvatarPreset {
   }
 }
 
+/// 积分流水 reason 的中文展示映射。
+///
+/// 服务端 points_ledger.reason 是英文枚举（取值见 migrations/041 的 CHECK 约束），
+/// 展示层统一汉化；未收录的新枚举原样显示，便于排查而不是吞掉信息。
+const Map<String, String> kPointsReasonText = <String, String>{
+  'claim': '圈地奖励',
+  'renewal': '领地续期',
+  'streak_bonus': '连续签到奖励',
+  'challenge': '挑战奖励',
+  'supply_mark': '补给打卡',
+  'faction_goal': '阵营目标奖励',
+  'zone_reward': '目标区奖励',
+  'relay_guard': '接力守护奖励',
+  'reversal': '积分冲正',
+  'admin_adjust': '管理员调整',
+  'dispute_clawback': '申诉扣回',
+  'season_goal': '赛季目标奖励',
+  'signin': '签到奖励',
+  'checkin_bonus': '签到额外奖励',
+  'shop_exchange': '积分兑换',
+  'shop_refund': '兑换退款',
+  'faction_create': '创建阵营',
+  'faction_weekly': '阵营周奖励',
+  'faction_match': '阵营约赛',
+  'faction_transfer': '阵营转移',
+  'invite_reward': '邀请奖励',
+  'territory_daily': '领地产出',
+  'ADMIN_RESET': '管理员重置',
+  'territory': '圈地奖励',
+};
+
 /// GET /api/me/points 的响应与流水条目。
 class PointsLedgerEntry {
   const PointsLedgerEntry({
@@ -82,6 +113,21 @@ class PointsLedgerEntry {
   final String reason;
   final String? refId;
   final String? createdAt;
+
+  /// 面向用户的中文流水说明；未知枚举原样返回，便于排查新增 reason。
+  String get reasonText => kPointsReasonText[reason] ?? reason;
+
+  /// 领地产出的归属日期（P61 起 ref_id 格式 `territoryID@YYYY-MM-DD`）。
+  /// 旧数据是纯 territoryID，返回 null，界面不显示日期，保持兼容。
+  String? get yieldDate {
+    if (reason != 'territory_daily' || refId == null) return null;
+    final at = refId!.lastIndexOf('@');
+    if (at < 0 || at + 1 >= refId!.length) return null;
+    final d = refId!.substring(at + 1);
+    // 只接受 YYYY-MM-DD，避免误把其它 @ 后缀当日期。
+    if (RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(d)) return d;
+    return null;
+  }
 
   factory PointsLedgerEntry.fromJson(Map<String, dynamic> json) {
     return PointsLedgerEntry(

@@ -906,10 +906,14 @@ class _ProfilePageState extends State<ProfilePage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(entry.reason, style: const TextStyle(fontSize: 12, color: LoopwayColors.ink)),
+                      Text(entry.reasonText, style: const TextStyle(fontSize: 12, color: LoopwayColors.ink)),
                       const SizedBox(height: 2),
-                      Text(entry.createdAt ?? '',
-                          style: const TextStyle(fontSize: 9, color: LoopwayColors.muted)),
+                      Text(
+                        entry.yieldDate != null
+                            ? '${entry.createdAt ?? ''} · 产出日 ${entry.yieldDate}'
+                            : (entry.createdAt ?? ''),
+                        style: const TextStyle(fontSize: 9, color: LoopwayColors.muted),
+                      ),
                     ],
                   ),
                 ),
